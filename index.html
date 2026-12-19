@@ -62,7 +62,7 @@
 
         <!-- Hidden file inputs -->
         <input id="cameraCaptureInput" type="file" accept="video/*" capture="environment" class="sr-only" />
-        <input id="videoFileInput" type="file" accept="video/*,.mov,.mp4,.m4v,.webm" class="sr-only" />
+        <input id="videoFileInput" type="file" accept="video/*" class="sr-only" />
 
         <!-- VIDEO FILE / NATIVE CAMERA MODE -->
         <div id="fileModePanel" class="mode-panel active">
@@ -115,7 +115,7 @@
             </div>
 
             <div class="viewport-wrap" id="fileViewport">
-              <video id="fileVideo" playsinline muted preload="auto"></video>
+              <video id="fileVideo" playsinline webkit-playsinline muted preload="metadata"></video>
               <div id="fileRoiBox" class="roi-box" role="button" tabindex="0" aria-label="Target region for TV flash. Drag or tap to reposition.">
                 <span class="roi-corner tl"></span>
                 <span class="roi-corner tr"></span>
@@ -185,7 +185,7 @@
 
           <div class="card preview-card">
             <div class="viewport-wrap" id="liveViewport">
-              <video id="liveVideo" autoplay playsinline muted></video>
+              <video id="liveVideo" autoplay playsinline webkit-playsinline muted></video>
               <div id="livePlaceholder" class="viewport-placeholder">
                 <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
                   <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>

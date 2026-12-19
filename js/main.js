@@ -13,7 +13,7 @@ import {
   loadSettings,
   saveSettings
 } from './storage.js';
-import { analyzeVideoFile } from './video-analyzer.js';
+import { analyzeVideoFile, describeVideoError, inferVideoMime } from './video-analyzer.js';
 import { LiveCaptureEngine } from './live-capture.js';
 import { drawLiveStrip, drawPulseInspector, drawTimeline } from './charts.js';
 import { exportTestVideoClip, getSupportedExportMime, TestClipPlayer } from './test-clip.js';
@@ -220,7 +220,7 @@ function closeSettings() {
 }
 
 // -------------------- Video File Mode --------------------
-function loadVideoFile(file) {
+function loadVideoFile(file, isMimeRetry = false) {
   if (!file) return;
   showMeasureError('');
 
@@ -230,12 +230,10 @@ function loadVideoFile(file) {
   }
 
   state.selectedFile = file;
-  state.fileObjectUrl = URL.createObjectURL(file);
+  const blobForUrl = isMimeRetry ? new Blob([file], { type: inferVideoMime(file) }) : file;
+  state.fileObjectUrl = URL.createObjectURL(blobForUrl);
 
-  const video = $('fileVideo');
-  video.src = state.fileObjectUrl;
-  video.load();
-
+  // Show preview card BEFORE setting src/load so iOS Safari always decodes metadata & first frame
   $('fileNameLabel').textContent = file.name || 'Recorded Clip';
   const mb = (file.size / (1024 * 1024)).toFixed(1);
   $('fileMetaLabel').textContent = `${mb} MB · Loading metadata…`;
@@ -244,15 +242,24 @@ function loadVideoFile(file) {
   $('analyzeProgressWrap').classList.add('hidden');
   syncAllRoiBoxes();
 
+  const video = $('fileVideo');
+  video.muted = true;
+  video.playsInline = true;
+  video.setAttribute('playsinline', '');
+  video.setAttribute('webkit-playsinline', '');
+  video.setAttribute('muted', '');
+  video.preload = 'auto';
+
   video.onloadedmetadata = () => {
-    const dur = Number.isFinite(video.duration) ? video.duration.toFixed(1) : '?';
-    $('fileMetaLabel').textContent = `${video.videoWidth}×${video.videoHeight} · ${dur}s · ${mb} MB`;
+    const hasDur = Number.isFinite(video.duration) && video.duration > 0;
+    const durLabel = hasDur ? `${video.duration.toFixed(1)}s` : 'live/stream';
+    $('fileMetaLabel').textContent = `${video.videoWidth}×${video.videoHeight} · ${durLabel} · ${mb} MB`;
     const scrub = $('fileScrub');
-    scrub.max = String(Math.max(0.1, video.duration || 1));
+    scrub.max = String(hasDur ? video.duration : 10);
     scrub.value = '0';
+    scrub.disabled = !hasDur;
     $('fileScrubTime').textContent = '0.0s';
-    // Jump slightly forward so preview frame shows actual scene instead of black leader
-    if (video.duration > 0.6) {
+    if (hasDur && video.duration > 0.6) {
       video.currentTime = 0.25;
       scrub.value = '0.25';
       $('fileScrubTime').textContent = '0.3s';
@@ -260,8 +267,16 @@ function loadVideoFile(file) {
   };
 
   video.onerror = () => {
-    showMeasureError('Could not preview this video format in Safari. Try recording a standard MOV/MP4 with the iPhone Camera.');
+    // Retry once with an inferred MIME type if the file had no/generic MIME type
+    if (!isMimeRetry && (!file.type || file.type === 'application/octet-stream')) {
+      loadVideoFile(file, true);
+      return;
+    }
+    showMeasureError(describeVideoError(video, file));
   };
+
+  video.src = state.fileObjectUrl;
+  video.load();
 }
 
 function clearVideoFile() {
@@ -270,6 +285,8 @@ function clearVideoFile() {
     state.analyzeAbort = null;
   }
   const video = $('fileVideo');
+  video.onerror = null;
+  video.onloadedmetadata = null;
   video.pause();
   video.removeAttribute('src');
   video.load();
@@ -299,6 +316,20 @@ async function runVideoAnalysis() {
   $('analyzePercentText').textContent = '4%';
   $('analyzeStatusText').textContent = 'Starting analysis…';
 
+  // Unlock an AudioContext synchronously inside the user tap gesture so iOS Safari
+  // allows Tier 2 MediaElementAudioSource capture if decodeAudioData fails.
+  let audioCtxHint = null;
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (AudioCtx) {
+    try {
+      const existing = $('fileVideo').__syncpulseGraph?.ctx;
+      audioCtxHint = existing && existing.state !== 'closed' ? existing : new AudioCtx();
+      if (audioCtxHint.state === 'suspended') audioCtxHint.resume().catch(() => {});
+    } catch {
+      audioCtxHint = null;
+    }
+  }
+
   try {
     const result = await analyzeVideoFile({
       file: state.selectedFile,
@@ -306,6 +337,7 @@ async function runVideoAnalysis() {
       viewportEl: $('fileViewport'),
       roi: getRoi(),
       settings: state.settings,
+      audioCtxHint,
       signal: controller.signal,
       onProgress: (frac, msg) => {
         const pct = Math.round(Math.max(0, Math.min(1, frac)) * 100);
@@ -330,6 +362,10 @@ async function runVideoAnalysis() {
       showMeasureError(err?.message || 'Failed to analyze video.');
     }
   } finally {
+    // Only close audioCtxHint if it was not bound permanently to the <video> element graph
+    if (audioCtxHint && $('fileVideo').__syncpulseGraph?.ctx !== audioCtxHint) {
+      audioCtxHint.close().catch(() => {});
+    }
     state.analyzeAbort = null;
     $('btnAnalyzeVideo').disabled = false;
     $('btnCancelAnalyze').classList.add('hidden');
@@ -685,8 +721,16 @@ function init() {
   // File / Native camera inputs
   $('btnRecordNative').addEventListener('click', () => $('cameraCaptureInput').click());
   $('btnImportFile').addEventListener('click', () => $('videoFileInput').click());
-  $('cameraCaptureInput').addEventListener('change', (e) => loadVideoFile(e.target.files?.[0]));
-  $('videoFileInput').addEventListener('change', (e) => loadVideoFile(e.target.files?.[0]));
+  $('cameraCaptureInput').addEventListener('change', (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    loadVideoFile(f);
+  });
+  $('videoFileInput').addEventListener('change', (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    loadVideoFile(f);
+  });
   $('btnClearFile').addEventListener('click', clearVideoFile);
   $('btnAnalyzeVideo').addEventListener('click', runVideoAnalysis);
   $('btnCancelAnalyze').addEventListener('click', () => state.analyzeAbort?.abort());

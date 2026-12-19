@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>SyncPulse — Home Theater A/V Sync</title>
+  <meta name="description" content="Measure audio/video lip-sync delay for your home theater using your iPhone camera and microphone." />
+  <meta name="theme-color" content="#080a0f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SyncPulse" />
+  <meta name="format-detection" content="telephone=no" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" width="22" height="22">
+            <path d="M5 9V6h3M20 6h3v3M5 19v3h3M20 22h3v-3" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+            <rect x="9.5" y="9.5" width="9" height="9" rx="2" fill="#f8fafc"/>
+            <circle cx="14" cy="14" r="1.8" fill="#080a0f"/>
+          </svg>
+        </span>
+        <div>
+          <h1 class="brand-title">SyncPulse</h1>
+          <p class="brand-sub">Home Theater A/V Sync</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btnSettings" class="icon-btn" type="button" aria-label="Measurement settings" title="Settings">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" y1="7" x2="20" y2="7"/>
+            <circle cx="9" cy="7" r="2.2" fill="var(--bg-surface)"/>
+            <line x1="4" y1="17" x2="20" y2="17"/>
+            <circle cx="15" cy="17" r="2.2" fill="var(--bg-surface)"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Views -->
+    <main class="app-main">
+      <!-- ==================== MEASURE TAB ==================== -->
+      <section id="tabMeasure" class="tab-panel active" aria-label="Measure A/V sync">
+        <!-- Mode Segmented Switch -->
+        <div class="segmented" role="tablist" aria-label="Capture mode">
+          <button id="modeFileBtn" class="seg-btn active" type="button" role="tab" aria-selected="true">
+            <span>Camera / File</span>
+            <span class="seg-badge">Best</span>
+          </button>
+          <button id="modeLiveBtn" class="seg-btn" type="button" role="tab" aria-selected="false">
+            <span>Live Capture</span>
+          </button>
+        </div>
+
+        <!-- Hidden file inputs -->
+        <input id="cameraCaptureInput" type="file" accept="video/*" capture="environment" class="sr-only" />
+        <input id="videoFileInput" type="file" accept="video/*,.mov,.mp4,.m4v,.webm" class="sr-only" />
+
+        <!-- VIDEO FILE / NATIVE CAMERA MODE -->
+        <div id="fileModePanel" class="mode-panel active">
+          <div id="fileEmptyCard" class="card hero-card">
+            <div class="hero-icon-wrap" aria-hidden="true">
+              <svg viewBox="0 0 48 48" width="44" height="44" fill="none">
+                <rect x="6" y="12" width="26" height="24" rx="5" stroke="#38bdf8" stroke-width="2.5"/>
+                <path d="M32 20l10-6v20l-10-6" stroke="#38bdf8" stroke-width="2.5" stroke-linejoin="round"/>
+                <rect x="14" y="19" width="10" height="10" rx="2" fill="#f8fafc"/>
+              </svg>
+            </div>
+            <h2 class="card-title">Record with Native Camera</h2>
+            <p class="card-desc">
+              Uses iPhone's hardware-synced timestamps for frame-accurate measurement (60 fps or Slo-Mo 120/240 fps).
+            </p>
+            <div class="btn-stack">
+              <button id="btnRecordNative" class="btn btn-primary btn-lg" type="button">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                  <circle cx="12" cy="12" r="7"/>
+                </svg>
+                <span>Record Test Clip</span>
+              </button>
+              <button id="btnImportFile" class="btn btn-secondary btn-lg" type="button">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="17 8 12 3 7 8"/>
+                  <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+                <span>Choose Video from Photos</span>
+              </button>
+            </div>
+            <div class="mini-steps">
+              <div class="mini-step"><span class="step-num">1</span>Play a flash+tone clip on your TV</div>
+              <div class="mini-step"><span class="step-num">2</span>Record 6–10 seconds aimed at screen</div>
+              <div class="mini-step"><span class="step-num">3</span>Get exact lip-sync offset in ms</div>
+            </div>
+            <button id="btnTryDemo" class="link-btn" type="button">
+              Try interactive demo clip →
+            </button>
+          </div>
+
+          <!-- Video Loaded Preview & ROI Card -->
+          <div id="filePreviewCard" class="card preview-card hidden">
+            <div class="preview-header">
+              <div>
+                <div id="fileNameLabel" class="preview-title">clip.mov</div>
+                <div id="fileMetaLabel" class="preview-meta">Loading video metadata…</div>
+              </div>
+              <button id="btnClearFile" class="chip-btn" type="button">Change</button>
+            </div>
+
+            <div class="viewport-wrap" id="fileViewport">
+              <video id="fileVideo" playsinline muted preload="auto"></video>
+              <div id="fileRoiBox" class="roi-box" role="button" tabindex="0" aria-label="Target region for TV flash. Drag or tap to reposition.">
+                <span class="roi-corner tl"></span>
+                <span class="roi-corner tr"></span>
+                <span class="roi-corner bl"></span>
+                <span class="roi-corner br"></span>
+                <span class="roi-label">TV FLASH AREA</span>
+              </div>
+              <div id="fileFlashPill" class="live-pill flash-pill hidden">FLASH</div>
+            </div>
+            <p class="hint-text">Tap or drag the target box onto the flashing part of your TV.</p>
+
+            <!-- Scrub preview frame -->
+            <div class="scrub-row">
+              <span class="scrub-label">Preview</span>
+              <input id="fileScrub" type="range" min="0" max="1" step="0.01" value="0" aria-label="Scrub video preview frame" />
+              <span id="fileScrubTime" class="scrub-time">0.0s</span>
+            </div>
+
+            <!-- Clip Speed (Slo-Mo support) -->
+            <div class="option-row">
+              <span class="option-label">Clip Speed</span>
+              <div class="pill-group" id="clipSpeedGroup">
+                <button class="pill active" type="button" data-speed="1">1× Normal</button>
+                <button class="pill" type="button" data-speed="0.5">½× 120fps</button>
+                <button class="pill" type="button" data-speed="0.25">¼× 240fps</button>
+              </div>
+            </div>
+
+            <!-- Analysis Range -->
+            <div class="option-row">
+              <span class="option-label">Scan Length</span>
+              <div class="pill-group" id="scanLimitGroup">
+                <button class="pill" type="button" data-limit="8">8s</button>
+                <button class="pill active" type="button" data-limit="15">15s</button>
+                <button class="pill" type="button" data-limit="30">30s</button>
+                <button class="pill" type="button" data-limit="0">Full</button>
+              </div>
+            </div>
+
+            <!-- Progress bar -->
+            <div id="analyzeProgressWrap" class="progress-wrap hidden">
+              <div class="progress-top">
+                <span id="analyzeStatusText">Decoding audio track…</span>
+                <span id="analyzePercentText">0%</span>
+              </div>
+              <div class="progress-track">
+                <div id="analyzeProgressBar" class="progress-fill"></div>
+              </div>
+            </div>
+
+            <div class="btn-row">
+              <button id="btnAnalyzeVideo" class="btn btn-primary btn-lg grow" type="button">
+                <span>Analyze Sync Delay</span>
+              </button>
+              <button id="btnCancelAnalyze" class="btn btn-secondary btn-lg hidden" type="button">
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- LIVE CAMERA + MIC MODE -->
+        <div id="liveModePanel" class="mode-panel">
+          <div id="liveHttpsWarning" class="alert-banner warning hidden">
+            <strong>HTTPS required for live camera.</strong> Open this page over HTTPS, or switch to <em>iPhone Camera / File</em> mode which works everywhere.
+          </div>
+
+          <div class="card preview-card">
+            <div class="viewport-wrap" id="liveViewport">
+              <video id="liveVideo" autoplay playsinline muted></video>
+              <div id="livePlaceholder" class="viewport-placeholder">
+                <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                  <circle cx="12" cy="13" r="4"/>
+                </svg>
+                <p>Tap <strong>Start Camera</strong> to aim at your TV</p>
+              </div>
+
+              <div id="liveRoiBox" class="roi-box hidden" role="button" tabindex="0" aria-label="Target region for TV flash. Drag or tap to reposition.">
+                <span class="roi-corner tl"></span>
+                <span class="roi-corner tr"></span>
+                <span class="roi-corner bl"></span>
+                <span class="roi-corner br"></span>
+                <span class="roi-label">TV FLASH AREA</span>
+              </div>
+
+              <!-- Live status badges -->
+              <div class="hud-top">
+                <div id="liveStatusPill" class="live-pill neutral hidden">READY</div>
+                <div id="liveFpsPill" class="live-pill mono hidden">-- fps</div>
+              </div>
+              <div class="hud-bottom">
+                <div id="liveFlashLed" class="sensor-led">
+                  <span class="dot"></span><span>FLASH</span>
+                </div>
+                <div id="liveToneLed" class="sensor-led">
+                  <span class="dot"></span><span id="liveToneLedLabel">1 kHz</span>
+                </div>
+                <div id="livePulseCountPill" class="live-pill mono hidden">0 / 6</div>
+              </div>
+            </div>
+
+            <!-- Live scrolling trace -->
+            <div class="live-strip-wrap">
+              <canvas id="liveStripCanvas" height="64"></canvas>
+              <div class="strip-legend">
+                <span><i class="swatch flash"></i>Flash Luma</span>
+                <span><i class="swatch audio"></i>Tone Level</span>
+                <span id="liveOffsetPreview" class="strip-offset">-- ms</span>
+              </div>
+            </div>
+
+            <div class="option-row">
+              <span class="option-label">Auto-stop</span>
+              <div class="pill-group" id="autoStopGroup">
+                <button class="pill active" type="button" data-pulses="6">6 pulses</button>
+                <button class="pill" type="button" data-pulses="10">10 pulses</button>
+                <button class="pill" type="button" data-pulses="0">Manual</button>
+              </div>
+            </div>
+
+            <div class="btn-row">
+              <button id="btnLiveToggleCam" class="btn btn-secondary btn-lg" type="button">Start Camera</button>
+              <button id="btnLiveRecord" class="btn btn-record btn-lg grow" type="button" disabled>
+                <span class="rec-dot"></span>
+                <span id="btnLiveRecordLabel">Measure</span>
+              </button>
+            </div>
+            <p class="hint-text subtle">
+              Live mode measures directly in Safari. For absolute precision without browser pipeline skew, use <strong>iPhone Camera / File</strong> mode or add a calibration offset in Settings.
+            </p>
+          </div>
+        </div>
+
+        <!-- Quick Settings Summary Bar -->
+        <button id="quickSettingsBar" class="summary-bar" type="button">
+          <div class="summary-chip"><span>Tone</span><strong id="qsTone">1 kHz</strong></div>
+          <div class="summary-chip"><span>Distance</span><strong id="qsDist">0.0 m</strong></div>
+          <div class="summary-chip"><span>Cal Offset</span><strong id="qsCal">0 ms</strong></div>
+          <span class="summary-edit">Tune ›</span>
+        </button>
+
+        <div id="measureError" class="alert-banner error hidden" role="alert"></div>
+      </section>
+
+      <!-- ==================== RESULTS TAB ==================== -->
+      <section id="tabResults" class="tab-panel" aria-label="Measurement results">
+        <div id="resultsEmpty" class="card hero-card">
+          <div class="hero-icon-wrap muted" aria-hidden="true">
+            <svg viewBox="0 0 48 48" width="42" height="42" fill="none">
+              <path d="M6 26h8l4-12 6 24 5-16 3 4h10" stroke="#64748b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <h2 class="card-title">No Measurement Yet</h2>
+          <p class="card-desc">Record or import a test clip on the Measure tab to inspect your home theater's audio delay.</p>
+          <div class="btn-stack">
+            <button id="btnGoMeasure" class="btn btn-primary btn-lg" type="button">Go to Measure</button>
+            <button id="btnTryDemoFromResults" class="btn btn-secondary btn-lg" type="button">Load Demo Result</button>
+          </div>
+        </div>
+
+        <div id="resultsContent" class="hidden">
+          <!-- Hero Readout Card -->
+          <div id="heroResultCard" class="card result-hero-card">
+            <div class="result-top-row">
+              <span id="resultSourceTag" class="source-tag">Video File</span>
+              <span id="resultConfidenceBadge" class="confidence-badge high">High Confidence</span>
+            </div>
+
+            <div class="result-number-wrap">
+              <div id="resultPrimaryMs" class="result-ms">-- ms</div>
+              <div id="resultStatusPill" class="status-pill sync">IN SYNC</div>
+            </div>
+
+            <div id="resultActionBox" class="action-box">
+              <div class="action-title" id="resultActionTitle">Receiver Adjustment</div>
+              <p id="resultActionText" class="action-text">--</p>
+              <p id="resultAcousticNote" class="action-sub hidden"></p>
+            </div>
+
+            <!-- Stats Strip -->
+            <div class="stats-grid">
+              <div class="stat-cell">
+                <span class="stat-label">Median</span>
+                <strong id="statMedian" class="stat-value">--</strong>
+              </div>
+              <div class="stat-cell">
+                <span class="stat-label">Mean</span>
+                <strong id="statMean" class="stat-value">--</strong>
+              </div>
+              <div class="stat-cell">
+                <span class="stat-label">Jitter (±)</span>
+                <strong id="statJitter" class="stat-value">--</strong>
+              </div>
+              <div class="stat-cell">
+                <span class="stat-label">Pulses</span>
+                <strong id="statPulses" class="stat-value">--</strong>
+              </div>
+            </div>
+
+            <div class="result-actions">
+              <button id="btnSaveHistory" class="btn btn-secondary" type="button">Save to History</button>
+              <button id="btnCopySummary" class="btn btn-secondary" type="button">Copy Summary</button>
+              <button id="btnMeasureAgain" class="btn btn-primary" type="button">Measure Again</button>
+            </div>
+          </div>
+
+          <!-- Zoomed Pulse Inspector -->
+          <div class="card chart-card">
+            <div class="card-head">
+              <div>
+                <h3 class="section-title">Pulse Alignment Inspector</h3>
+                <p id="inspectorSubtitle" class="section-sub">Aligned at flash onset (0 ms)</p>
+              </div>
+              <div class="pulse-nav">
+                <button id="btnPrevPulse" class="mini-icon-btn" type="button" aria-label="Previous pulse">‹</button>
+                <span id="inspectorPulseLabel" class="mono-sm">#1</span>
+                <button id="btnNextPulse" class="mini-icon-btn" type="button" aria-label="Next pulse">›</button>
+              </div>
+            </div>
+            <div class="canvas-wrap">
+              <canvas id="pulseInspectorCanvas" height="190"></canvas>
+            </div>
+            <div class="chart-legend">
+              <span><i class="swatch flash"></i>Video Flash (Luma)</span>
+              <span><i class="swatch audio"></i>Audio Tone Envelope</span>
+              <span><i class="swatch marker"></i>Detected Onset</span>
+            </div>
+          </div>
+
+          <!-- Full Timeline Overview -->
+          <div class="card chart-card">
+            <div class="card-head">
+              <div>
+                <h3 class="section-title">Full Recording Timeline</h3>
+                <p class="section-sub">Tap a pulse below to inspect its exact onset</p>
+              </div>
+            </div>
+            <div class="canvas-wrap">
+              <canvas id="timelineCanvas" height="145"></canvas>
+            </div>
+          </div>
+
+          <!-- Detected Pulses List -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3 class="section-title">Detected Pulses</h3>
+                <p class="section-sub">Toggle any outlier off to exclude it from the calculation</p>
+              </div>
+            </div>
+            <div id="pulseList" class="pulse-list"></div>
+          </div>
+
+          <!-- History -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3 class="section-title">Saved History</h3>
+                <p class="section-sub">Compare before &amp; after receiver tweaks</p>
+              </div>
+              <button id="btnClearHistory" class="chip-btn" type="button">Clear</button>
+            </div>
+            <div id="historyList" class="history-list">
+              <p class="empty-inline">No saved runs yet.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TEST CLIP TAB ==================== -->
+      <section id="tabTestClip" class="tab-panel" aria-label="Test clip generator and player">
+        <div class="card hero-card">
+          <div class="hero-icon-wrap" aria-hidden="true">
+            <svg viewBox="0 0 48 48" width="42" height="42" fill="none">
+              <rect x="6" y="10" width="36" height="24" rx="4" stroke="#38bdf8" stroke-width="2.5"/>
+              <path d="M17 40h14M24 34v6" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+              <polygon points="21,17 31,22 21,27" fill="#f8fafc"/>
+            </svg>
+          </div>
+          <h2 class="card-title">Home Theater Test Clip</h2>
+          <p class="card-desc">
+            Play this crisp flash + tone pattern directly on your TV (via AirPlay, laptop, or HDMI) — or export a test clip file to load onto your media player.
+          </p>
+
+          <div class="config-grid">
+            <div class="option-row stacked">
+              <span class="option-label">Tone Frequency</span>
+              <div class="pill-group" id="genFreqGroup">
+                <button class="pill" type="button" data-freq="440">440 Hz</button>
+                <button class="pill active" type="button" data-freq="1000">1 kHz</button>
+                <button class="pill" type="button" data-freq="2000">2 kHz</button>
+              </div>
+            </div>
+            <div class="option-row stacked">
+              <span class="option-label">Pulse Interval</span>
+              <div class="pill-group" id="genIntervalGroup">
+                <button class="pill active" type="button" data-interval="1000">1.0 s</button>
+                <button class="pill" type="button" data-interval="1500">1.5 s</button>
+                <button class="pill" type="button" data-interval="2000">2.0 s</button>
+              </div>
+            </div>
+            <div class="option-row stacked">
+              <span class="option-label">Export Duration</span>
+              <div class="pill-group" id="genDurationGroup">
+                <button class="pill active" type="button" data-duration="12">12 s</button>
+                <button class="pill" type="button" data-duration="20">20 s</button>
+                <button class="pill" type="button" data-duration="30">30 s</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="btn-stack">
+            <button id="btnStartTvMode" class="btn btn-primary btn-lg" type="button">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                <polygon points="6,4 20,12 6,20"/>
+              </svg>
+              <span>Launch Full-Screen TV Mode</span>
+            </button>
+            <button id="btnExportClip" class="btn btn-secondary btn-lg" type="button">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              <span id="btnExportClipLabel">Generate &amp; Download Video Clip</span>
+            </button>
+          </div>
+
+          <div id="exportProgressWrap" class="progress-wrap hidden">
+            <div class="progress-top">
+              <span id="exportStatusText">Rendering test clip…</span>
+              <span id="exportPercentText">0%</span>
+            </div>
+            <div class="progress-track">
+              <div id="exportProgressBar" class="progress-fill"></div>
+            </div>
+          </div>
+          <p id="exportNote" class="hint-text subtle"></p>
+        </div>
+
+        <div class="card">
+          <h3 class="section-title">Calibration Checklist</h3>
+          <ul class="tips-list">
+            <li><strong>Disable AirPlay / Bluetooth while measuring:</strong> Play the test clip directly on your Apple TV, Blu-ray player, console, or USB stick for true system latency.</li>
+            <li><strong>Match your viewing mode:</strong> Check both <em>Cinema / Filmmaker Mode</em> and <em>Game Mode</em> — TVs often have 40–100 ms different video delay between them.</li>
+            <li><strong>Dim room reflections:</strong> Avoid sunlight or bright lamps inside the target box so the detector locks strictly onto the TV flash.</li>
+            <li><strong>Use 6+ pulses:</strong> Let the clip flash at least 6 times and check that the <em>Pulse Alignment Inspector</em> lines up cleanly with each edge.</li>
+            <li><strong>Don't forget distance:</strong> Sound travels ~343 m/s (~2.9 ms per meter). Enter your mic-to-speaker distance in Settings to subtract air travel time.</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom iOS-style Navigation Bar -->
+    <nav class="tab-bar" aria-label="Primary navigation">
+      <button class="tab-btn active" type="button" data-tab="Measure" aria-current="page">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+          <circle cx="12" cy="13" r="4"/>
+        </svg>
+        <span>Measure</span>
+      </button>
+      <button class="tab-btn" type="button" data-tab="Results">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+        </svg>
+        <span>Results</span>
+      </button>
+      <button class="tab-btn" type="button" data-tab="TestClip">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="4" width="20" height="14" rx="2"/>
+          <polygon points="10,8 16,11 10,14" fill="currentColor" stroke="none"/>
+          <line x1="8" y1="21" x2="16" y2="21"/>
+        </svg>
+        <span>Test Clip</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Settings Bottom Sheet -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="sheet">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <h2 id="settingsTitle">Detection &amp; Calibration</h2>
+        <button id="btnCloseSettings" class="chip-btn" type="button">Done</button>
+      </div>
+
+      <div class="sheet-body">
+        <div class="field-group">
+          <label class="field-label">Test Tone Type</label>
+          <p class="field-hint">Use 1 kHz for SyncPulse clips &amp; most YouTube tests. Use Broadband for clicks/claps.</p>
+          <div class="pill-group wrap" id="setToneGroup">
+            <button class="pill" type="button" data-tone="440">440 Hz</button>
+            <button class="pill active" type="button" data-tone="1000">1 kHz</button>
+            <button class="pill" type="button" data-tone="2000">2 kHz</button>
+            <button class="pill" type="button" data-tone="broadband">Click / Any</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <div class="field-row">
+            <label class="field-label" for="setDistance">Speaker Distance</label>
+            <strong id="setDistanceVal" class="mono-val">0.0 m (0.0 ms)</strong>
+          </div>
+          <p class="field-hint">Subtracts acoustic air travel time (343 m/s) from phone to speaker. Leave at 0 m to match what your ears hear from the listening spot.</p>
+          <input id="setDistance" type="range" min="0" max="8" step="0.2" value="0" />
+        </div>
+
+        <div class="field-group">
+          <div class="field-row">
+            <label class="field-label" for="setCalOffset">Device Calibration Offset</label>
+            <strong id="setCalOffsetVal" class="mono-val">0 ms</strong>
+          </div>
+          <p class="field-hint">Optional fixed compensation for your iPhone/browser camera-vs-mic pipeline skew. Added to raw (audio − flash) offset.</p>
+          <input id="setCalOffset" type="range" min="-150" max="150" step="1" value="0" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">ROI Target Box Size</label>
+          <div class="pill-group" id="setRoiSizeGroup">
+            <button class="pill" type="button" data-roi="0.28">Small</button>
+            <button class="pill active" type="button" data-roi="0.44">Medium</button>
+            <button class="pill" type="button" data-roi="0.68">Large</button>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Session Label (for History)</label>
+          <input id="setSessionLabel" class="text-input" type="text" maxlength="40" placeholder="e.g., Living Room OLED — Cinema" />
+        </div>
+
+        <button id="btnResetSettings" class="link-btn danger" type="button">Reset settings to defaults</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Screen TV Mode Overlay -->
+  <div id="tvModeOverlay" class="tv-overlay hidden" role="dialog" aria-modal="true" aria-label="Full-screen test clip player">
+    <canvas id="tvModeCanvas"></canvas>
+    <div id="tvModeHud" class="tv-hud">
+      <div class="tv-hud-info">
+        <span id="tvModeCounter" class="mono">Pulse 0</span>
+        <span id="tvModeSpec" class="mono">1 kHz · 1.0 s</span>
+      </div>
+      <div class="tv-hud-actions">
+        <button id="btnTvSoundTest" class="tv-btn" type="button">Beep</button>
+        <button id="btnTvClose" class="tv-btn primary" type="button">Exit</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#05070b"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="48%" r="48%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.35"/>
+      <stop offset="60%" stop-color="#38bdf8" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="flash" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#bae6fd"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="112" fill="url(#glow)"/>
+  <rect x="28" y="28" width="456" height="456" rx="88" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="4"/>
+  <!-- Outer frame corners (viewfinder reticle) -->
+  <g fill="none" stroke="#38bdf8" stroke-width="14" stroke-linecap="round" opacity="0.85">
+    <path d="M128 176 V136 H168"/>
+    <path d="M384 176 V136 H344"/>
+    <path d="M128 336 V376 H168"/>
+    <path d="M384 336 V376 H344"/>
+  </g>
+  <!-- Central flash square -->
+  <rect x="196" y="196" width="120" height="120" rx="22" fill="url(#flash)"/>
+  <!-- Sync wave rings -->
+  <g fill="none" stroke="#22d3ee" stroke-width="11" stroke-linecap="round">
+    <path d="M158 214 A56 56 0 0 0 158 298" opacity="0.9"/>
+    <path d="M354 214 A56 56 0 0 1 354 298" opacity="0.9"/>
+  </g>
+  <!-- Center precision dot -->
+  <circle cx="256" cy="256" r="14" fill="#090d16"/>
+</svg>
